@@ -104,12 +104,19 @@ ano_ref = int(
         max_value=2100,
         value=2025,
         step=1,
-        help="Último ano com dados no SJR. O período vai de (ano final − janela + 1) até este ano.",
+        help="Último ano com dados no SJR. As notas usam os 4 anos até este ano; o Artigo Y amplia só o período das publicações.",
     )
 )
+# Artigo Y só amplia o período das PUBLICAÇÕES aceitas (quais artigos entram).
+# As notas (percentis) são sempre as dos 4 anos do Artigo X.
+ANOS_NOTA = 4
 anos_janela = math.ceil(float(janela))
-ano_ini = ano_ref - anos_janela + 1
-st.caption(f"Período analisado: {ano_ini} a {ano_ref}.")
+ano_ini = ano_ref - anos_janela + 1  # primeiro ano de publicação aceito
+ano_ini_nota = ano_ref - ANOS_NOTA + 1  # primeiro ano usado para as notas
+st.caption(
+    f"Publicações aceitas: {ano_ini} a {ano_ref}. "
+    f"Notas (percentil) consideradas: {ano_ini_nota} a {ano_ref}."
+)
 
 base = _base_scimago()
 if base is None:
@@ -121,10 +128,10 @@ if base is None:
         _diagnostico()
 else:
     anos_na_base = sorted(base["ano"].unique())
-    if ano_ini < anos_na_base[0]:
+    if ano_ini_nota < anos_na_base[0] or ano_ref > anos_na_base[-1]:
         st.warning(
             f"A base só tem os anos {anos_na_base[0]} a {anos_na_base[-1]}; "
-            f"os anos de {ano_ini} a {anos_na_base[0] - 1} não serão considerados."
+            f"as notas de {ano_ini_nota} a {ano_ref} podem ficar incompletas."
         )
 
 # --- 2) Buscar revista ---
@@ -139,15 +146,15 @@ else:
             st.caption("Nenhuma revista encontrada (ou digite pelo menos 3 letras).")
         else:
             escolhida = st.selectbox("Resultados", [o[0] for o in opcoes])
-            res = percentil_maximo(base, "", escolhida, ano_ini, ano_ref)
+            res = percentil_maximo(base, "", escolhida, ano_ini_nota, ano_ref)
             if res is None:
-                st.warning(f"'{escolhida}' não tem percentil no período {ano_ini}–{ano_ref}.")
+                st.warning(f"'{escolhida}' não tem percentil no período {ano_ini_nota}–{ano_ref}.")
             else:
                 st.success(
                     f"Maior percentil: {res.percentil:.3f} "
                     f"(área: {res.area.replace('_', ' ')}, ano: {res.ano})"
                 )
-                detalhe = detalhar_periodico(base, "", escolhida, ano_ini, ano_ref)
+                detalhe = detalhar_periodico(base, "", escolhida, ano_ini_nota, ano_ref)
                 with st.expander("Ver todas as áreas e anos"):
                     st.dataframe(detalhe, hide_index=True)
                 c1, c2 = st.columns([1, 2])
@@ -169,7 +176,7 @@ if arquivo is not None:
         no_periodo = filtrar_por_janela(artigos_lattes, ano_ref, anos_janela)
         linhas = []
         for a in no_periodo:
-            r = percentil_maximo(base, a.issn, a.periodico, ano_ini, ano_ref)  # None se não há base
+            r = percentil_maximo(base, a.issn, a.periodico, ano_ini_nota, ano_ref)  # None se não há base
             linhas.append(
                 {
                     "Ano": a.ano,
@@ -185,7 +192,7 @@ if arquivo is not None:
         tabela["Percentil"] = tabela["Percentil"].astype(float)
         sem_nota = int(tabela["Percentil"].isna().sum())
         st.caption(
-            f"{len(artigos_lattes)} artigos no Lattes; {len(no_periodo)} entre {ano_ini} e {ano_ref}"
+            f"{len(artigos_lattes)} artigos no Lattes; {len(no_periodo)} publicados entre {ano_ini} e {ano_ref}"
             + (f"; {sem_nota} sem percentil. Você pode digitar o percentil na tabela." if sem_nota else ".")
         )
         editada = st.data_editor(
