@@ -1,5 +1,17 @@
+import math
+
+import pandas as pd
 import streamlit as st
+
+from core.lattes import extrair_artigos, filtrar_por_janela
 from core.regras import Artigo, avaliar, calcular_janela_anos
+from core.scimago import (
+    CAMINHO_DB,
+    buscar_periodicos,
+    carregar_base,
+    detalhar_periodico,
+    percentil_maximo,
+)
 
 # --- Login simples (mock para o MVP) ---
 st.set_page_config(page_title="Credenciamento PPGE", page_icon="🎓")
@@ -13,45 +25,189 @@ if not st.session_state.logged_in:
     user = st.text_input("Usuário")
     pwd = st.text_input("Senha", type="password")
     if st.button("Entrar"):
-        if user == "professor" and pwd == "admin123": # Senha simples para teste
+        if user == "professor" and pwd == "admin123":  # Senha simples para teste
             st.session_state.logged_in = True
             st.rerun()
         else:
             st.error("Usuário ou senha incorretos.")
     st.stop()
 
+
+@st.cache_data(show_spinner="Carregando base do Scimago...")
+def _base_scimago():
+    return carregar_base()  # None se dados_scimago/scimago.db não existir
+
+
+def _preencher_campo(i: int, titulo: str, percentil: float):
+    st.session_state[f"t{i}"] = titulo
+    st.session_state[f"p{i}"] = round(float(percentil), 3)
+
+
+def preencher_com_tabela(tabela: pd.DataFrame):
+    """Botão do Lattes: copia os 4 maiores percentis da tabela para os campos."""
+    melhores = (
+        tabela.dropna(subset=["Percentil"])
+        .sort_values("Percentil", ascending=False)
+        .head(4)
+        .reset_index(drop=True)
+    )
+    for i in range(4):
+        if i < len(melhores):
+            _preencher_campo(i, str(melhores.loc[i, "Periódico"]), melhores.loc[i, "Percentil"])
+        else:
+            st.session_state[f"t{i}"] = ""
+            st.session_state[f"p{i}"] = 0.0
+
+
+def adicionar_da_busca(titulo: str, percentil: float):
+    """Botão da busca: coloca a revista escolhida no campo (1 a 4) selecionado."""
+    _preencher_campo(int(st.session_state["slot_busca"]) - 1, titulo, percentil)
+
+
 st.title("🎓 Credenciamento Docente PPGE")
 st.caption("Case ME315 — Artigo X + Artigo Y")
 
-with st.form("form_avaliacao"):
-    st.subheader("1) Período de Análise (Artigo Y)")
-    parentalidade = st.checkbox("Licença parentalidade (+50%)")
-    pcd = st.checkbox("Docente/cônjuge PcD (+50%)")
-    meses_medica = st.number_input("Licença médica (meses)", min_value=0.0, step=1.0)
+# --- 1) Período de análise (Artigo Y) ---
+st.subheader("1) Período de Análise (Artigo Y)")
+parentalidade = st.checkbox("Licença parentalidade (+50%)")
+pcd = st.checkbox("Docente/cônjuge PcD (+50%)")
+meses_medica = st.number_input("Licença médica (meses)", min_value=0.0, step=1.0)
+janela = calcular_janela_anos(parentalidade, pcd, meses_medica)
+ano_ref = int(
+    st.number_input(
+        "Ano final do período",
+        min_value=2000,
+        max_value=2100,
+        value=2025,
+        step=1,
+        help="Último ano com dados no SJR. O período vai de (ano final − janela + 1) até este ano.",
+    )
+)
+anos_janela = math.ceil(float(janela))
+ano_ini = ano_ref - anos_janela + 1
+st.caption(f"Período analisado: {ano_ini} a {ano_ref}.")
 
-    st.subheader("2) Artigos indicados (até 4)")
+base = _base_scimago()
+if base is None:
+    st.error(
+        f"Banco do Scimago não encontrado em: {CAMINHO_DB}. "
+        "Coloque o scimago.db na pasta dados_scimago, ao lado do app.py."
+    )
+else:
+    anos_na_base = sorted(base["ano"].unique())
+    if ano_ini < anos_na_base[0]:
+        st.warning(
+            f"A base só tem os anos {anos_na_base[0]} a {anos_na_base[-1]}; "
+            f"os anos de {ano_ini} a {anos_na_base[0] - 1} não serão considerados."
+        )
+
+    # --- 2) Buscar revista ---
+    st.subheader("2) Buscar revista")
+    termo = st.text_input("Nome da revista (ou parte do nome)", key="busca_termo")
+    if termo:
+        opcoes = buscar_periodicos(base, termo)
+        if not opcoes:
+            st.caption("Nenhuma revista encontrada (ou digite pelo menos 3 letras).")
+        else:
+            escolhida = st.selectbox("Resultados", [o[0] for o in opcoes])
+            res = percentil_maximo(base, "", escolhida, ano_ini, ano_ref)
+            if res is None:
+                st.warning(f"'{escolhida}' não tem percentil no período {ano_ini}–{ano_ref}.")
+            else:
+                st.success(
+                    f"Maior percentil: {res.percentil:.3f} "
+                    f"(área: {res.area.replace('_', ' ')}, ano: {res.ano})"
+                )
+                detalhe = detalhar_periodico(base, "", escolhida, ano_ini, ano_ref)
+                with st.expander("Ver todas as áreas e anos"):
+                    st.dataframe(detalhe, hide_index=True)
+                c1, c2 = st.columns([1, 2])
+                c1.selectbox("Campo", [1, 2, 3, 4], key="slot_busca")
+                c2.button(
+                    "Adicionar ao campo escolhido",
+                    on_click=adicionar_da_busca,
+                    args=(escolhida, res.percentil),
+                )
+
+    # --- 3) Importar Lattes ---
+    st.subheader("3) Importar Lattes (opcional)")
+    arquivo = st.file_uploader("Lattes em HTML", type=["html", "htm"])
+    if arquivo is not None:
+        artigos_lattes = extrair_artigos(arquivo.getvalue())
+        if not artigos_lattes:
+            st.warning("Não encontrei a seção 'Artigos completos publicados em periódicos' neste arquivo.")
+        else:
+            no_periodo = filtrar_por_janela(artigos_lattes, ano_ref, anos_janela)
+            linhas = []
+            for a in no_periodo:
+                r = percentil_maximo(base, a.issn, a.periodico, ano_ini, ano_ref)
+                linhas.append(
+                    {
+                        "Ano": a.ano,
+                        "Periódico": a.periodico,
+                        "Percentil": r.percentil if r else None,
+                        "Melhor área": r.area.replace("_", " ") if r else "não encontrado no SJR",
+                        "Ano do percentil": r.ano if r else None,
+                    }
+                )
+            tabela = pd.DataFrame(
+                linhas, columns=["Ano", "Periódico", "Percentil", "Melhor área", "Ano do percentil"]
+            )
+            tabela["Percentil"] = tabela["Percentil"].astype(float)
+            sem_nota = int(tabela["Percentil"].isna().sum())
+            st.caption(
+                f"{len(artigos_lattes)} artigos no Lattes; {len(no_periodo)} entre {ano_ini} e {ano_ref}"
+                + (f"; {sem_nota} sem percentil (não achados no SJR). Você pode digitar o percentil." if sem_nota else ".")
+            )
+            editada = st.data_editor(
+                tabela,
+                hide_index=True,
+                disabled=["Ano", "Periódico", "Melhor área", "Ano do percentil"],
+                column_config={
+                    "Percentil": st.column_config.NumberColumn(
+                        min_value=0.0, max_value=1.0, step=0.01, format="%.3f"
+                    )
+                },
+                key="editor_lattes",
+            )
+            st.button(
+                "Usar os 4 maiores percentis",
+                on_click=preencher_com_tabela,
+                args=(editada,),
+                disabled=editada["Percentil"].notna().sum() == 0,
+            )
+
+# --- 4) Artigos indicados ---
+with st.form("form_avaliacao"):
+    st.subheader("4) Artigos indicados (até 4)")
     artigos = []
     for i in range(4):
         cols = st.columns([3, 2])
         titulo = cols[0].text_input(f"Periódico {i+1}", key=f"t{i}")
-        perc = cols[1].number_input(f"Percentil SJR {i+1}", min_value=0.0, max_value=1.0, step=0.01, key=f"p{i}")
+        perc = cols[1].number_input(
+            f"Percentil SJR {i+1}",
+            min_value=0.0,
+            max_value=1.0,
+            step=0.01,
+            format="%.3f",
+            key=f"p{i}",
+        )
         artigos.append(Artigo(titulo or f"Artigo {i+1}", perc))
 
     enviado = st.form_submit_button("Avaliar Credenciamento")
 
 if enviado:
-    janela = calcular_janela_anos(parentalidade, pcd, meses_medica)
     r = avaliar(artigos, janela)
-    
+
     st.divider()
     st.subheader("Resultado da Avaliação")
     if r.credenciado:
         st.success(f"✅ CREDENCIADO — Pontuação: {r.pontuacao:.2f} (Mínimo 1,25)")
     else:
         st.error(f"❌ NÃO CREDENCIADO — Pontuação: {r.pontuacao:.2f} (Mínimo 1,25)")
-    
+
     st.info(r.detalhes)
-    
+
     col1, col2 = st.columns(2)
     with col1:
         st.write("**Artigos que somaram:**")
