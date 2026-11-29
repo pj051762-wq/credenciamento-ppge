@@ -48,9 +48,9 @@ def _base_scimago():
 
 def _diagnostico():
     """Mostra o que o site enxerga no servidor (para achar o scimago.db)."""
-    raiz = CAMINHO_DB.parent.parent
+    raiz = CAMINHO_DB.parent.parent  # pasta que contém dados_scimago
     st.write(f"Caminho procurado: `{CAMINHO_DB}`")
-    st.write("Arquivos na pasta do projeto:", sorted(p.name for p in raiz.iterdir()))
+    st.write(f"Conteúdo de {raiz.name}:", sorted(p.name for p in raiz.iterdir()) if raiz.exists() else "pasta não existe")
     pasta = CAMINHO_DB.parent
     if pasta.exists():
         st.write("Dentro de dados_scimago:", sorted(p.name for p in pasta.iterdir()))
@@ -141,7 +141,7 @@ st.caption(
 base = _base_scimago()
 if base is None:
     st.warning(
-        "Banco do Scimago não encontrado (esperado em dados_scimago/scimago.db). "
+        "Banco do Scimago não encontrado (esperado em core/tratamento_revistas/dados_scimago/scimago.db). "
         "A busca de revistas fica desativada e os percentis do Lattes devem ser digitados na tabela."
     )
     with st.expander("Diagnóstico (mande um print disto)"):
