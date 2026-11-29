@@ -89,9 +89,9 @@ st.caption(f"Período analisado: {ano_ini} a {ano_ref}.")
 
 base = _base_scimago()
 if base is None:
-    st.error(
-        f"Banco do Scimago não encontrado em: {CAMINHO_DB}. "
-        "Coloque o scimago.db na pasta dados_scimago, ao lado do app.py."
+    st.warning(
+        "Banco do Scimago não encontrado (esperado em dados_scimago/scimago.db). "
+        "A busca de revistas fica desativada e os percentis do Lattes devem ser digitados na tabela."
     )
 else:
     anos_na_base = sorted(base["ano"].unique())
@@ -101,8 +101,11 @@ else:
             f"os anos de {ano_ini} a {anos_na_base[0] - 1} não serão considerados."
         )
 
-    # --- 2) Buscar revista ---
-    st.subheader("2) Buscar revista")
+# --- 2) Buscar revista ---
+st.subheader("2) Buscar revista")
+if base is None:
+    st.caption("Indisponível enquanto o banco do Scimago não for encontrado.")
+else:
     termo = st.text_input("Nome da revista (ou parte do nome)", key="busca_termo")
     if termo:
         opcoes = buscar_periodicos(base, termo)
@@ -129,53 +132,53 @@ else:
                     args=(escolhida, res.percentil),
                 )
 
-    # --- 3) Importar Lattes ---
-    st.subheader("3) Importar Lattes (opcional)")
-    arquivo = st.file_uploader("Lattes em HTML", type=["html", "htm"])
-    if arquivo is not None:
-        artigos_lattes = extrair_artigos(arquivo.getvalue())
-        if not artigos_lattes:
-            st.warning("Não encontrei a seção 'Artigos completos publicados em periódicos' neste arquivo.")
-        else:
-            no_periodo = filtrar_por_janela(artigos_lattes, ano_ref, anos_janela)
-            linhas = []
-            for a in no_periodo:
-                r = percentil_maximo(base, a.issn, a.periodico, ano_ini, ano_ref)
-                linhas.append(
-                    {
-                        "Ano": a.ano,
-                        "Periódico": a.periodico,
-                        "Percentil": r.percentil if r else None,
-                        "Melhor área": r.area.replace("_", " ") if r else "não encontrado no SJR",
-                        "Ano do percentil": r.ano if r else None,
-                    }
+# --- 3) Importar Lattes ---
+st.subheader("3) Importar Lattes (opcional)")
+arquivo = st.file_uploader("Lattes em HTML", type=["html", "htm"])
+if arquivo is not None:
+    artigos_lattes = extrair_artigos(arquivo.getvalue())
+    if not artigos_lattes:
+        st.warning("Não encontrei a seção 'Artigos completos publicados em periódicos' neste arquivo.")
+    else:
+        no_periodo = filtrar_por_janela(artigos_lattes, ano_ref, anos_janela)
+        linhas = []
+        for a in no_periodo:
+            r = percentil_maximo(base, a.issn, a.periodico, ano_ini, ano_ref)  # None se não há base
+            linhas.append(
+                {
+                    "Ano": a.ano,
+                    "Periódico": a.periodico,
+                    "Percentil": r.percentil if r else None,
+                    "Melhor área": r.area.replace("_", " ") if r else "não encontrado no SJR",
+                    "Ano do percentil": r.ano if r else None,
+                }
+            )
+        tabela = pd.DataFrame(
+            linhas, columns=["Ano", "Periódico", "Percentil", "Melhor área", "Ano do percentil"]
+        )
+        tabela["Percentil"] = tabela["Percentil"].astype(float)
+        sem_nota = int(tabela["Percentil"].isna().sum())
+        st.caption(
+            f"{len(artigos_lattes)} artigos no Lattes; {len(no_periodo)} entre {ano_ini} e {ano_ref}"
+            + (f"; {sem_nota} sem percentil. Você pode digitar o percentil na tabela." if sem_nota else ".")
+        )
+        editada = st.data_editor(
+            tabela,
+            hide_index=True,
+            disabled=["Ano", "Periódico", "Melhor área", "Ano do percentil"],
+            column_config={
+                "Percentil": st.column_config.NumberColumn(
+                    min_value=0.0, max_value=1.0, step=0.01, format="%.3f"
                 )
-            tabela = pd.DataFrame(
-                linhas, columns=["Ano", "Periódico", "Percentil", "Melhor área", "Ano do percentil"]
-            )
-            tabela["Percentil"] = tabela["Percentil"].astype(float)
-            sem_nota = int(tabela["Percentil"].isna().sum())
-            st.caption(
-                f"{len(artigos_lattes)} artigos no Lattes; {len(no_periodo)} entre {ano_ini} e {ano_ref}"
-                + (f"; {sem_nota} sem percentil (não achados no SJR). Você pode digitar o percentil." if sem_nota else ".")
-            )
-            editada = st.data_editor(
-                tabela,
-                hide_index=True,
-                disabled=["Ano", "Periódico", "Melhor área", "Ano do percentil"],
-                column_config={
-                    "Percentil": st.column_config.NumberColumn(
-                        min_value=0.0, max_value=1.0, step=0.01, format="%.3f"
-                    )
-                },
-                key="editor_lattes",
-            )
-            st.button(
-                "Usar os 4 maiores percentis",
-                on_click=preencher_com_tabela,
-                args=(editada,),
-                disabled=editada["Percentil"].notna().sum() == 0,
-            )
+            },
+            key="editor_lattes",
+        )
+        st.button(
+            "Usar os 4 maiores percentis",
+            on_click=preencher_com_tabela,
+            args=(editada,),
+            disabled=editada["Percentil"].notna().sum() == 0,
+        )
 
 # --- 4) Artigos indicados ---
 with st.form("form_avaliacao"):
