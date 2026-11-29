@@ -64,7 +64,7 @@ def _diagnostico():
 
 def _preencher_campo(i: int, titulo: str, percentil: float):
     st.session_state[f"t{i}"] = titulo
-    st.session_state[f"p{i}"] = round(float(percentil), 3)
+    st.session_state[f"p{i}"] = float(percentil)  # valor completo, sem arredondar
 
 
 def preencher_com_tabela(tabela: pd.DataFrame):
@@ -156,7 +156,11 @@ else:
                 )
                 detalhe = detalhar_periodico(base, "", escolhida, ano_ini_nota, ano_ref)
                 with st.expander("Ver todas as áreas e anos"):
-                    st.dataframe(detalhe, hide_index=True)
+                    st.dataframe(
+                        detalhe,
+                        hide_index=True,
+                        column_config={"percentil": st.column_config.NumberColumn(format="%.3f")},
+                    )
                 c1, c2 = st.columns([1, 2])
                 c1.selectbox("Campo", [1, 2, 3, 4], key="slot_busca")
                 c2.button(
@@ -201,7 +205,7 @@ if arquivo is not None:
             disabled=["Ano", "Periódico", "Melhor área", "Ano do percentil"],
             column_config={
                 "Percentil": st.column_config.NumberColumn(
-                    min_value=0.0, max_value=1.0, step=0.01, format="%.3f"
+                    min_value=0.0, max_value=1.0, format="%.3f"  # sem step: step=0.01 cortaria em 2 casas
                 )
             },
             key="editor_lattes",
@@ -224,7 +228,7 @@ with st.form("form_avaliacao"):
             f"Percentil SJR {i+1}",
             min_value=0.0,
             max_value=1.0,
-            step=0.01,
+            step=0.001,
             format="%.3f",
             key=f"p{i}",
         )
@@ -238,9 +242,9 @@ if enviado:
     st.divider()
     st.subheader("Resultado da Avaliação")
     if r.credenciado:
-        st.success(f"✅ CREDENCIADO — Pontuação: {r.pontuacao:.2f} (Mínimo 1,25)")
+        st.success(f"✅ CREDENCIADO — Pontuação: {r.pontuacao:.3f} (Mínimo 1,25)")
     else:
-        st.error(f"❌ NÃO CREDENCIADO — Pontuação: {r.pontuacao:.2f} (Mínimo 1,25)")
+        st.error(f"❌ NÃO CREDENCIADO — Pontuação: {r.pontuacao:.3f} (Mínimo 1,25)")
 
     st.info(r.detalhes)
 
@@ -248,8 +252,8 @@ if enviado:
     with col1:
         st.write("**Artigos que somaram:**")
         for a in r.artigos_validos:
-            st.write(f"- {a.titulo} (Percentil: {a.percentil})")
+            st.write(f"- {a.titulo} (Percentil: {a.percentil:.3f})")
     with col2:
         st.write("**Artigos descartados (< 0,25):**")
         for a in r.artigos_descartados:
-            st.write(f"- {a.titulo} (Percentil: {a.percentil})")
+            st.write(f"- {a.titulo} (Percentil: {a.percentil:.3f})")
