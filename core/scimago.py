@@ -24,8 +24,13 @@ from typing import Optional
 
 import pandas as pd
 
-# Mesmo caminho usado no revistas.py: <pasta do projeto>/dados_scimago/scimago.db
-CAMINHO_DB = Path(__file__).resolve().parent.parent / "dados_scimago" / "scimago.db"
+# Onde procurar o scimago.db (usa o primeiro que existir).
+_RAIZ_CORE = Path(__file__).resolve().parent  # pasta core
+_POSSIVEIS = [
+    _RAIZ_CORE / "tratamento_revistas" / "dados_scimago" / "scimago.db",  # core/tratamento_revistas/dados_scimago
+    _RAIZ_CORE.parent / "dados_scimago" / "scimago.db",  # <raiz do projeto>/dados_scimago (lugar antigo)
+]
+CAMINHO_DB = next((c for c in _POSSIVEIS if c.exists()), _POSSIVEIS[0])
 
 
 def normalizar_issn(valor) -> str:
