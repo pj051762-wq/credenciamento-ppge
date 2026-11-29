@@ -20,7 +20,7 @@ O site está hospedado publicamente no Streamlit Community Cloud:
 *   `core/regras.py`: Lógica de cálculo do Artigo X e Artigo Y.
 *   `tests/test_regras.py`: Testes automatizados garantindo que a regra funciona.
 *   `core/tratamento_revistas/`: Pipeline para acessar/tratar o histórico de revistas da Scimago (2022-2025).
-*   `core/tratamento_revistas/dados_scimago`: Armazena o arquivo compactado do histórico e os bancos de dados gerados pelos scripts.
+*   `core/tratamento_revistas/dados_scimago`: Armazena o arquivo compactado do histórico e os bancos de dados gerados pelos scripts em `tratamento_revistas`.
 *   `core/tratamento_revistas/dados_scimago/scimago.db`: Banco contendo tabelas com o histórico de revistas simplificado, apenas com as colunas 'Sourceid', 'Title' e 'SJR'.
 *   `core/tratamento_revistas/dados_scimago/areas.db`: Banco reduzido com 27 tabelas agrupadas por áreas do conhecimento, unificando as revistas com suas respectivas notas (2022-2025) e a nota máxima neste período.
 *   `core/tratamento_revistas/gerar_unificada.py`: Cria uma tabela com todas as revistas distintas e seus máximos gerais, além do máximo por área se houver a partir de `areas.db`.
