@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from core.lattes import extrair_artigos, filtrar_por_janela
+from core.periodo import ampliar_janela
 from core.regras import Artigo, avaliar, calcular_janela_anos
 from core.scimago import (
     CAMINHO_DB,
@@ -93,10 +94,29 @@ st.caption("Case ME315 — Artigo X + Artigo Y")
 
 # --- 1) Período de análise (Artigo Y) ---
 st.subheader("1) Período de Análise (Artigo Y)")
-parentalidade = st.checkbox("Licença parentalidade (+50%)")
-pcd = st.checkbox("Docente/cônjuge PcD (+50%)")
+n_parentalidade = int(
+    st.number_input(
+        "Licenças de parentalidade (quantidade)",
+        min_value=0,
+        step=1,
+        value=0,
+        help="Cada licença amplia o período em 2 anos.",
+    )
+)
+n_pcd = int(
+    st.number_input(
+        "Docente, cônjuge ou dependentes PcD (quantidade de pessoas)",
+        min_value=0,
+        step=1,
+        value=0,
+        help="Cada pessoa amplia o período em 2 anos.",
+    )
+)
 meses_medica = st.number_input("Licença médica (meses)", min_value=0.0, step=1.0)
-janela = calcular_janela_anos(parentalidade, pcd, meses_medica)
+# Licença médica: continua sendo calculada por core/regras.py (sem parentalidade/PcD).
+janela_medica = calcular_janela_anos(False, False, meses_medica)
+# Parentalidade e PcD acumulam: +2 anos por licença e +2 anos por pessoa PcD.
+janela = ampliar_janela(janela_medica, n_parentalidade, n_pcd)
 ano_ref = int(
     st.number_input(
         "Ano final do período",
