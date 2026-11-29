@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -34,8 +35,31 @@ if not st.session_state.logged_in:
 
 
 @st.cache_data(show_spinner="Carregando base do Scimago...")
+def _carregar(caminho: str, modificado):
+    # "modificado" entra na chave do cache: se o arquivo aparecer ou mudar, recarrega.
+    return carregar_base(Path(caminho))
+
+
 def _base_scimago():
-    return carregar_base()  # None se dados_scimago/scimago.db não existir
+    modificado = CAMINHO_DB.stat().st_mtime if CAMINHO_DB.exists() else None
+    return _carregar(str(CAMINHO_DB), modificado)
+
+
+def _diagnostico():
+    """Mostra o que o site enxerga no servidor (para achar o scimago.db)."""
+    raiz = CAMINHO_DB.parent.parent
+    st.write(f"Caminho procurado: `{CAMINHO_DB}`")
+    st.write("Arquivos na pasta do projeto:", sorted(p.name for p in raiz.iterdir()))
+    pasta = CAMINHO_DB.parent
+    if pasta.exists():
+        st.write("Dentro de dados_scimago:", sorted(p.name for p in pasta.iterdir()))
+    else:
+        st.write("A pasta dados_scimago **não existe** nesse local.")
+    if CAMINHO_DB.exists():
+        st.write(f"scimago.db existe, tamanho: {CAMINHO_DB.stat().st_size / 1e6:.1f} MB")
+        with open(CAMINHO_DB, "rb") as f:
+            if f.read(20).startswith(b"version https://git"):
+                st.write("⚠️ O arquivo é só um ponteiro do Git LFS, não o banco de verdade.")
 
 
 def _preencher_campo(i: int, titulo: str, percentil: float):
@@ -93,6 +117,8 @@ if base is None:
         "Banco do Scimago não encontrado (esperado em dados_scimago/scimago.db). "
         "A busca de revistas fica desativada e os percentis do Lattes devem ser digitados na tabela."
     )
+    with st.expander("Diagnóstico (mande um print disto)"):
+        _diagnostico()
 else:
     anos_na_base = sorted(base["ano"].unique())
     if ano_ini < anos_na_base[0]:
