@@ -131,11 +131,11 @@ def percentil_maximo(
 def detalhar_periodico(
     base: pd.DataFrame, issn: str, titulo: str, ano_inicial: int, ano_final: int
 ) -> pd.DataFrame:
-    """Tabela área x ano com SJR e percentil, para conferência."""
+    """Tabela área x ano com o percentil, para conferência."""
     linhas = _linhas_do_periodico(base, issn, titulo)
     linhas = linhas[(linhas["ano"] >= ano_inicial) & (linhas["ano"] <= ano_final)]
     return (
-        linhas[["area", "ano", "sjr", "percentil"]]
+        linhas[["area", "ano", "percentil"]]
         .sort_values(["percentil", "ano"], ascending=[False, False])
         .reset_index(drop=True)
     )
