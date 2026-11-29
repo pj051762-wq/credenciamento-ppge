@@ -1,4 +1,3 @@
-#Projeto Credenciamento
 # Credenciamento Docente PPGE (Case ME315)
 
 Este repositório contém a solução do Case ME315, com a implementação das regras dos Artigos X e Y para o credenciamento docente no PPGE.
