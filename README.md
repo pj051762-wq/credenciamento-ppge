@@ -1,6 +1,6 @@
 # Credenciamento Docente PPGE (Case ME315)
 
-Este repositório contém a solução do Case ME315, com a implementação das regras dos Artigos X e Y para o credenciamento docente no PPGE.
+Este repositório contém a solução do Case ME315, com a implementação das regras dos Artigos X e Y para o credenciamento docente no PPGE. Projeto realizado por Danilo Dias Correia Barbosa (RA: 187010), Matheus Rodrigues da Silva (RA:259256) e Pedro José Sinício de Abreu (RA:241584).
 
 ## 🌐 Acesse o App (na nuvem)
 O site está hospedado publicamente no Streamlit Community Cloud:
@@ -17,6 +17,7 @@ O site está hospedado publicamente no Streamlit Community Cloud:
 
 ## 📁 Estrutura do Projeto
 *   `app.py`: Código da interface web (Streamlit) e tela de login.
+*   `meta_info.py`: Função de exibição de última atualização do projeto.
 *   `core/tratamento_revistas/`: Pipeline para acessar/tratar o histórico de revistas da Scimago (2022-2025).
 *   `core/tratamento_revistas/dados_scimago`: Armazena o arquivo compactado do histórico e os bancos de dados gerados pelos scripts em `tratamento_revistas`.
 *   `core/tratamento_revistas/dados_scimago/scimago.db`: Banco contendo tabelas com o histórico de revistas simplificado, apenas com as colunas 'Sourceid', 'Title' e 'SJR'.
