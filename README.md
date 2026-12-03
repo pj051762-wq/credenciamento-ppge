@@ -31,7 +31,7 @@ O site está hospedado publicamente no Streamlit Community Cloud:
 *   `tests/test_scimago.py`: Teste carregando o banco temporário `scimago.db` para busca parcial de periódicos e cálculo do máximo geral para cada revista.
 
 
-## Algumas justificativas
+## 🚀 Algumas justificativas
 1. Para artigos publicados fora do período da base foi considerado o percentil máximo geral que o periódico teve durante o período da base.
 2. O Streamlit foi escolhido devido à sua capacidade de criar interfaces de forma rápida e intuitiva, à facilidade de integração com dados, à simplicidade de hospedagem por meio do GitHub e à facilidade de manutenção da aplicação.
 
