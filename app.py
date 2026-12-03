@@ -14,6 +14,7 @@ from core.scimago import (
     detalhar_periodico,
     percentil_maximo,
 )
+from meta_info import obter_ultima_atualizacao
 
 # --- Login simples (mock para o MVP) ---
 st.set_page_config(page_title="Credenciamento PPGE", page_icon="🎓")
@@ -267,6 +268,9 @@ if enviado:
         st.error(f"❌ NÃO CREDENCIADO — Pontuação: {r.pontuacao:.3f} (Mínimo 1,25)")
 
     st.info(r.detalhes)
+
+st.sidebar.divider()
+st.sidebar.caption(f"Última atualização do código: {obter_ultima_atualizacao()}")
 
     col1, col2 = st.columns(2)
     with col1:
