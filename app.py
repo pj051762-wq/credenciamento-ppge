@@ -269,9 +269,6 @@ if enviado:
 
     st.info(r.detalhes)
 
-st.sidebar.divider()
-st.sidebar.caption(f"Última atualização do código: {obter_ultima_atualizacao()}")
-
     col1, col2 = st.columns(2)
     with col1:
         st.write("**Artigos que somaram:**")
@@ -281,3 +278,6 @@ st.sidebar.caption(f"Última atualização do código: {obter_ultima_atualizacao
         st.write("**Artigos descartados (< 0,25):**")
         for a in r.artigos_descartados:
             st.write(f"- {a.titulo} (Percentil: {a.percentil:.3f})")
+
+st.sidebar.divider()
+st.sidebar.caption(f"Última atualização do código: {obter_ultima_atualizacao()}")
