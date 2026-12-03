@@ -26,10 +26,12 @@ O site está hospedado publicamente no Streamlit Community Cloud:
 *   `core/lattes.py`: Leitura do currículo Lattes (HTML) para extrair os artigos publicados em periódicos.
 *   `core/regras.py`: Lógica de cálculo do Artigo X e Artigo Y.
 *   `core/scimago.py`: Consulta de percentis na base do Scimago (scimago.db feita no revistas.py).
+*   `core/periodo.py`: Cálculo do período de análise (Artigo Y), em que cada licença de parentalidade e cada pessoa PcD somam 2 anos e a licença médica entra já somada ao período base.
 *   `tests/test_lattes.py`: Testes das funções responsáveis por extrair e filtrar artigos no anexo.
 *   `tests/test_regras.py`: Testes automatizados garantindo que a regra funciona.
 *   `tests/test_scimago.py`: Teste carregando o banco temporário `scimago.db` para busca parcial de periódicos e cálculo do máximo geral para cada revista.
-
+*   `tests/test_periodo.py`: Testes automatizados do cálculo do período, verificando que as ampliações acumulam e que quantidades negativas geram erro.
+*   `exemplos_lattes`: Pasta com exemplos de lattes em HTML que podem ser utilizados para testar a aplicação.
 
 ## 🚀 Algumas justificativas
 1. Para artigos publicados fora do período da base foi considerado o percentil máximo geral que o periódico teve durante o período da base.
