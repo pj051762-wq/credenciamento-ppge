@@ -14,6 +14,7 @@ O site está hospedado publicamente no Streamlit Community Cloud:
 *   **Python**
 *   **Streamlit** (Interface web)
 *   **Pytest** (Testes unitários da regra de negócio)
+*   **BeautifulSoup4** (Leitura do Lattes em HTML)
 
 ## 📁 Estrutura do Projeto
 *   `app.py`: Código da interface web (Streamlit) e tela de login.
